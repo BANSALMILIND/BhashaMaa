@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.pyo
+.env
+data/bhashamaa.db
+data/users/
+*.db
+.DS_Store
+venv/
+env/
