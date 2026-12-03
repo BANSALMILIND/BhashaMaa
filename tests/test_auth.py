@@ -57,7 +57,7 @@ def test_expired_token_is_401():
 
 
 def test_token_signed_with_wrong_secret_is_401():
-    token = create_access_token("student_a", secret="attacker-secret")
+    token = create_access_token("student_a", secret="attacker-secret-that-is-long-enough-32b")
     assert client.get("/student/student_a/stats", headers=auth(token)).status_code == 401
 
 

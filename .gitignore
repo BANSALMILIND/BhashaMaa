@@ -34,3 +34,4 @@ build/
 .ipynb_checkpoints/models/ 
 venv/
 bhashamaa.db
+*.bak
