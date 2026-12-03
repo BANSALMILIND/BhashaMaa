@@ -2,7 +2,7 @@
 # BhashaMaa - FastAPI Backend
 # The bridge between frontend and all our Python systems
 
-from fastapi import FastAPI, HTTPException, UploadFile, File, Form
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form, Depends
 from fastapi import FastAPI, HTTPException
 import bcrypt
 import re
@@ -21,6 +21,7 @@ from data.database import (
     get_connection
 )
 from data.vocab_loader import load_word, load_category
+from api.auth import create_access_token, require_same_student
 
 # ─────────────────────────
 # App setup
@@ -235,7 +236,7 @@ def submit_answer(req: AnswerRequest):
 
 
 @app.get("/student/{student_id}/stats")
-def get_student_stats(student_id: str):
+def get_student_stats(student_id: str, _current: str = Depends(require_same_student)):
     """
     Dashboard data.
     Returns all word mastery scores for the progress screen.
@@ -454,6 +455,8 @@ def login(req: LoginRequest):
         "student_id": student["id"],
         "name": student["name"],
         "username": student["username"],
+        "access_token": create_access_token(student["id"]),
+        "token_type": "bearer",
         "message": f"Welcome back, {student['name']}! 🙏"
     }
 
