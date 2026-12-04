@@ -13,6 +13,6 @@ jobs:
       - name: Install (light deps only, keeps CI fast)
         run: |
           python -m pip install --upgrade pip
-          pip install pytest numpy requests deep-translator pyjwt fastapi httpx
+          pip install pytest numpy requests deep-translator pyjwt fastapi httpx bcrypt python-multipart
       - name: Test
         run: python -m pytest -q
