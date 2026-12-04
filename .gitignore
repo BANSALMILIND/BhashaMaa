@@ -35,3 +35,4 @@ build/
 venv/
 bhashamaa.db
 *.bak
+*.orig

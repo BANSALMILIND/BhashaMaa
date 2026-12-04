@@ -21,7 +21,7 @@ from data.database import (
     get_connection
 )
 from data.vocab_loader import load_word, load_category
-from api.auth import create_access_token, require_same_student
+from api.auth import create_access_token, require_same_student, get_current_student_id, check_same_student
 
 # ─────────────────────────
 # App setup
@@ -95,7 +95,7 @@ def health():
 
 
 @app.post("/session/start")
-def start_session(req: SessionRequest):
+def start_session(req: SessionRequest, _current: str = Depends(get_current_student_id)):
     """
     User taps "Continue Learning".
     Your flow:
@@ -103,6 +103,7 @@ def start_session(req: SessionRequest):
     2. Run scheduler → get due words sorted by priority
     3. Return session to frontend
     """
+    check_same_student(req.student_id, _current)
     conn = get_connection()
     cursor = conn.cursor()
 
@@ -166,7 +167,7 @@ def start_session(req: SessionRequest):
 
 
 @app.post("/answer")
-def submit_answer(req: AnswerRequest):
+def submit_answer(req: AnswerRequest, _current: str = Depends(get_current_student_id)):
     """
     Student answers a question.
     YOUR three steps:
@@ -174,6 +175,7 @@ def submit_answer(req: AnswerRequest):
     2. Database saves new state + logs answer
     3. Scheduler sets next review time
     """
+    check_same_student(req.student_id, _current)
     # Load current state from DB
     conn = get_connection()
     cursor = conn.cursor()
@@ -291,7 +293,7 @@ def load_vocab(language: str, category: str, words: list[str]):
     }
 
 @app.get("/quiz/{student_id}")
-def get_quiz_question(student_id: str, language: str = "Hindi", mode: str = "hindi_to_english"):
+def get_quiz_question(student_id: str, language: str = "Hindi", mode: str = "hindi_to_english", _current: str = Depends(require_same_student)):
     """
     Get one adaptive quiz question.
     - Picks a due word for this student

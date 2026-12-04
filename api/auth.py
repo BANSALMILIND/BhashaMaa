@@ -14,7 +14,7 @@ import jwt
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-SECRET_KEY = os.environ.get("BHASHAMAA_JWT_SECRET", "dev-only-change-me-not-for-production-32b")
+SECRET_KEY = os.environ.get("BHASHAMAA_JWT_SECRET", "dev-only-change-me")
 ALGORITHM = "HS256"
 TOKEN_TTL_MINUTES = 60
 
@@ -60,3 +60,10 @@ def require_same_student(student_id: str, current: str = Depends(get_current_stu
     if student_id != current:
         raise HTTPException(status_code=403, detail="You can only access your own data")
     return current
+
+
+def check_same_student(claimed_student_id: str, current: str) -> None:
+    """For routes that take student_id in the request BODY (not the URL):
+    the id the caller claims must match the id inside their token (403 otherwise)."""
+    if claimed_student_id != current:
+        raise HTTPException(status_code=403, detail="You can only act as yourself")
