@@ -36,3 +36,4 @@ venv/
 bhashamaa.db
 *.bak
 *.orig
+node_modules/
