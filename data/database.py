@@ -20,6 +20,30 @@ def get_connection():
 
 
 def initialize_database():
+    """Create all tables, then bring older databases up to date."""
+    _create_base_tables()
+    _migrate_students_table()
+
+
+def _migrate_students_table():
+    """Add the login columns to `students` if they are missing.
+    Fixes fresh databases AND older ones. Safe to run any number of times."""
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("PRAGMA table_info(students)")
+    existing = {row[1] for row in cursor.fetchall()}
+    for column in ("email", "password_hash", "username"):
+        if column not in existing:
+            cursor.execute(f"ALTER TABLE students ADD COLUMN {column} TEXT")
+    try:
+        cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_students_email ON students(email)")
+    except sqlite3.IntegrityError:
+        pass  # an old database already holds duplicate emails; register() still checks for them
+    conn.commit()
+    conn.close()
+
+
+def _create_base_tables():
     """
     Create all tables if they don't exist.
     Run this once when BhashaMaa starts.
