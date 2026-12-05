@@ -535,7 +535,7 @@ async def play_word(word: str, language: str = "Hindi"):
     return FileResponse(tmp.name, media_type="audio/mpeg")
 
 @app.post("/cv_keyboard/start")
-def start_cv_keyboard(student_id: str, word_id: str, target_word: str):
+def start_cv_keyboard(student_id: str, word_id: str, target_word: str, _current: str = Depends(require_same_student)):
     """
     Launch CV keyboard for a target word.
     Returns typed result and updates BKT.
@@ -543,18 +543,32 @@ def start_cv_keyboard(student_id: str, word_id: str, target_word: str):
     import subprocess
     import sys
 
-    result = subprocess.run(
-        [sys.executable, "cv_keyboard/keyboard_api.py", target_word],
-        capture_output=True,
-        text=True,
-        cwd="."
-    )
+    import os
+    from pathlib import Path
 
-    typed = ""
+    repo_root = Path(__file__).resolve().parent.parent
+    try:
+        result = subprocess.run(
+            [sys.executable, str(repo_root / "cv_keyboard" / "keyboard_api.py"), target_word],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            cwd=str(repo_root),
+            env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"},
+            timeout=180,
+        )
+    except subprocess.TimeoutExpired:
+        raise HTTPException(status_code=504, detail="Keyboard timed out after 180 seconds")
+
+    typed = None
     for line in result.stdout.split('\n'):
         if line.startswith("RESULT:"):
             typed = line.replace("RESULT:", "").strip()
             break
+
+    if typed is None:
+        raise HTTPException(status_code=500, detail="Keyboard failed: " + (result.stderr or "no output")[-400:])
 
     correct = typed.strip() == target_word.strip()
 

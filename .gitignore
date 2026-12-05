@@ -37,3 +37,4 @@ bhashamaa.db
 *.bak
 *.orig
 node_modules/
+*.kbd_orig
