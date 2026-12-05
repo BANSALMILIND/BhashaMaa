@@ -14,7 +14,7 @@ import jwt
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-SECRET_KEY = os.environ.get("BHASHAMAA_JWT_SECRET", "dev-only-change-me")
+SECRET_KEY = os.environ.get("BHASHAMAA_JWT_SECRET", "dev-only-change-me-not-for-production-32b")
 ALGORITHM = "HS256"
 TOKEN_TTL_MINUTES = 60
 
