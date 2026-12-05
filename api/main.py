@@ -535,7 +535,7 @@ async def play_word(word: str, language: str = "Hindi"):
     return FileResponse(tmp.name, media_type="audio/mpeg")
 
 @app.post("/cv_keyboard/start")
-def start_cv_keyboard(student_id: str, word_id: str, target_word: str, _current: str = Depends(require_same_student)):
+def start_cv_keyboard(student_id: str, word_id: str, target_word: str = "", _current: str = Depends(require_same_student)):
     """
     Launch CV keyboard for a target word.
     Returns typed result and updates BKT.
@@ -546,10 +546,21 @@ def start_cv_keyboard(student_id: str, word_id: str, target_word: str, _current:
     import os
     from pathlib import Path
 
+    # The correct answer comes from our own database, never from the browser.
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT original, translation FROM vocab_cache WHERE id = ?", (word_id,))
+    word_row = cursor.fetchone()
+    conn.close()
+    if word_row is None:
+        raise HTTPException(status_code=404, detail="Unknown word")
+    english = word_row["original"]
+    target_word = word_row["translation"]
+
     repo_root = Path(__file__).resolve().parent.parent
     try:
         result = subprocess.run(
-            [sys.executable, str(repo_root / "cv_keyboard" / "keyboard_api.py"), target_word],
+            [sys.executable, str(repo_root / "cv_keyboard" / "keyboard_api.py"), target_word, english],
             capture_output=True,
             text=True,
             encoding="utf-8",

@@ -482,7 +482,7 @@ function TypeScreen({ studentId }) {
     setResult(null);
     try {
       const res = await axios.post(
-        `${API}/cv_keyboard/start?student_id=${studentId}&word_id=${word.word_id}&target_word=${encodeURIComponent(word.hindi)}`
+        `${API}/cv_keyboard/start?student_id=${studentId}&word_id=${word.word_id}`
       );
       setResult(res.data);
     } catch (e) {
@@ -531,7 +531,7 @@ function TypeScreen({ studentId }) {
           {word.english}
         </div>
         <div style={{ fontSize: 48, color: colors.saffron }}>
-          {word.hindi}
+          {result && !result.error ? word.hindi : '\u2022 \u2022 \u2022'}
         </div>
         <div style={{ fontSize: 13, color: colors.muted, marginTop: 8 }}>
           {word.category}

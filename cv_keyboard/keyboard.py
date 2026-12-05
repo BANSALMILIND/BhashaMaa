@@ -66,7 +66,7 @@ def put_hindi_text(frame, text, position, font, color=(255, 153, 51)):
     return cv2.cvtColor(np.array(img_pil), cv2.COLOR_RGB2BGR)
 
 
-def draw_keyboard(frame, hover_key, typed_text, target_word=None):
+def draw_keyboard(frame, hover_key, typed_text, prompt=None):
     h, w = frame.shape[:2]
 
     # ─── Text display area ───
@@ -74,11 +74,15 @@ def draw_keyboard(frame, hover_key, typed_text, target_word=None):
     cv2.rectangle(frame, (15, 15), (w - 15, 95), (255, 153, 51), 2)
 
     # Target word (PIL for Hindi)
-    if target_word:
-        cv2.putText(frame, "Target:", (22, 32),
+    if prompt:
+        # English meaning only. The Hindi answer is never drawn, so the student has to recall it.
+        # (hindi.ttf has no Latin letters, so the English text is drawn with OpenCV's own font.)
+        cv2.putText(frame, "Type in Hindi:", (22, 32),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.55,
                     (150, 170, 200), 1, cv2.LINE_AA)
-        frame = put_hindi_text(frame, target_word, (100, 18), font_medium, (150, 170, 200))
+        cv2.putText(frame, prompt, (190, 34),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.8,
+                    (255, 255, 255), 2, cv2.LINE_AA)
 
     # Typed text (PIL for Hindi)
     display = typed_text if typed_text else "..."
@@ -145,7 +149,7 @@ def get_hovered_key(finger_x, finger_y):
     return None
 
 
-def run_keyboard(target_word=None):
+def run_keyboard(target_word=None, prompt=None):
     cap = cv2.VideoCapture(0)
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, 900)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 1200)
@@ -239,7 +243,7 @@ def run_keyboard(target_word=None):
 
                 hover_start = time.time() + 1.2
 
-        frame = draw_keyboard(frame, hover_key, typed_text, target_word)
+        frame = draw_keyboard(frame, hover_key, typed_text, prompt)
 
         cv2.imshow("BhashaMaa - Devanagari Keyboard", frame)
 
