@@ -3,6 +3,19 @@ import axios from 'axios';
 
 const API = 'http://127.0.0.1:8000';
 
+// Auth: every request carries the login token (set in handleLogin).
+// A 401 during a logged-in session means the token expired, so go back to the login screen.
+let onUnauthorized = () => {};
+axios.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401 && axios.defaults.headers.common['Authorization']) {
+      onUnauthorized();
+    }
+    return Promise.reject(error);
+  }
+);
+
 const colors = {
   bg: '#080C14',
   surface: '#0F1623',
@@ -53,8 +66,9 @@ function AuthScreen({ onLogin }) {
         if (!form.name || !form.email || !form.password || !form.username) {
           setError('All fields required'); setLoading(false); return;
         }
-        const res = await axios.post(`${API}/auth/register`, form);
-        onLogin(res.data.student_id, res.data.name, res.data.username);
+        await axios.post(`${API}/auth/register`, form);
+        const res = await axios.post(`${API}/auth/login`, { email: form.email, password: form.password });
+        onLogin(res.data.student_id, res.data.name, res.data.username, res.data.access_token);
       } else {
         if (!form.email || !form.password) {
           setError('Email and password required'); setLoading(false); return;
@@ -63,7 +77,7 @@ function AuthScreen({ onLogin }) {
           email: form.email,
           password: form.password
         });
-        onLogin(res.data.student_id, res.data.name, res.data.username);
+        onLogin(res.data.student_id, res.data.name, res.data.username, res.data.access_token);
       }
     } catch (e) {
       setError(e.response?.data?.detail || 'Something went wrong');
@@ -582,7 +596,8 @@ export default function App() {
   const [userName, setUserName] = useState('');
   const [username, setUsername] = useState('');
 
-  const handleLogin = (id, name, uname) => {
+  const handleLogin = (id, name, uname, token) => {
+    axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
     setStudentId(id);
     setUserName(name);
     setUsername(uname);
@@ -590,12 +605,14 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    delete axios.defaults.headers.common['Authorization'];
     setStudentId(null);
     setUserName('');
     setUsername('');
     setScreen('home');
   };
 
+  onUnauthorized = handleLogout;
   if (!studentId) return <AuthScreen onLogin={handleLogin} />;
 
   const tabs = [
